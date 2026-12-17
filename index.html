@@ -1,0 +1,1094 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProX Master Terminal V18.1</title>
+
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #131722;
+  --card: #1e222d;
+  --gold: #f3ba2f;
+  --green: #0ecb81;
+  --red: #f6465d;
+  --muted: #9ca3af;
+  --border: #2a2e39;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: #d1d4dc;
+  font: 14px system-ui, sans-serif;
+}
+main {
+  max-width: 1100px;
+  margin: auto;
+  padding: 14px;
+}
+h1 { font-size: 22px; color: var(--gold); }
+h2 { font-size: 15px; color: var(--gold); }
+small, .muted { color: var(--muted); }
+.panel, .metric {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 13px;
+  margin-top: 10px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 8px;
+}
+.metric b {
+  display: block;
+  font-size: 18px;
+  margin-top: 8px;
+}
+.toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+button, select {
+  background: var(--bg);
+  color: white;
+  border: 1px solid #49505e;
+  border-radius: 6px;
+  padding: 10px;
+  font: inherit;
+}
+button { cursor: pointer; }
+button:disabled { opacity: .4; }
+.primary {
+  background: var(--gold);
+  color: black;
+  font-weight: bold;
+}
+.up { color: var(--green); }
+.down { color: var(--red); }
+.wait { color: var(--gold); }
+a { color: var(--gold); }
+canvas {
+  width: 100%;
+  height: 310px;
+  display: block;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+td, th {
+  padding: 9px 5px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+th { color: var(--muted); }
+.scroll { overflow: auto; }
+#reason, #err {
+  white-space: pre-wrap;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+@media(max-width:650px) {
+  .grid { grid-template-columns: 1fr 1fr; }
+  canvas { height: 260px; }
+  h1 { font-size: 19px; }
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<h1>⚡ PROX MASTER TERMINAL V18.1</h1>
+<p class="muted">Hybrid Public Market Engine | Paper Trading</p>
+
+<b id="status" class="wait">SCRIPT NOT STARTED</b>
+
+<div class="panel" id="bootHint">
+  Open this page on an HTTPS hosted website.
+  JavaScript must be enabled.
+</div>
+
+<div class="panel toolbar">
+
+<select id="venue">
+  <option value="binance">Binance Spot</option>
+  <option value="delta">Delta India Futures</option>
+</select>
+
+<select id="asset">
+  <option>BTCUSDT</option>
+  <option>ETHUSDT</option>
+  <option>SOLUSDT</option>
+  <option>XRPUSDT</option>
+</select>
+
+<select id="tf">
+  <option>5m</option>
+  <option selected>15m</option>
+  <option>1h</option>
+  <option>4h</option>
+  <option>1d</option>
+</select>
+
+<button id="refresh" class="primary">Refresh</button>
+<a id="tv" target="_blank" rel="noopener">TradingView ↗</a>
+
+</div>
+
+<div class="grid">
+
+<div class="metric">
+  <small>Live Market Price</small>
+  <b id="price">—</b>
+</div>
+
+<div class="metric">
+  <small>4H / 1H Bias</small>
+  <b id="bias">—</b>
+</div>
+
+<div class="metric">
+  <small>Trade Setup</small>
+  <b id="signal" class="wait">WAIT</b>
+</div>
+
+<div class="metric">
+  <small>Data Source</small>
+  <b id="source">—</b>
+  <small id="stamp">—</small>
+</div>
+
+</div>
+
+<div class="panel">
+  <h2 id="chartTitle">Live Candle Chart</h2>
+  <canvas id="chart"></canvas>
+  <small>Closed candles | Gold line: EMA 20</small>
+</div>
+
+<div class="panel">
+<h2>Multi-Timeframe Alignment</h2>
+<table>
+<thead>
+<tr>
+<th>Timeframe</th>
+<th>Trend</th>
+<th>Structure</th>
+<th>RSI</th>
+</tr>
+</thead>
+<tbody id="alignment"></tbody>
+</table>
+</div>
+
+<div class="panel">
+<h2>⚡ Calculated Trade Setup</h2>
+<div id="reason">Waiting for market data...</div>
+<p class="muted">
+Experimental analysis. Check news manually.
+No guaranteed target or duration.
+</p>
+</div>
+
+<div class="panel">
+<h2>Paper Trading Journal</h2>
+
+<div class="toolbar">
+<button id="save" disabled>Save Setup</button>
+<button id="csv">Export CSV</button>
+</div>
+
+<div class="scroll">
+<table>
+<thead>
+<tr>
+<th>Time IST</th>
+<th>Market</th>
+<th>Side</th>
+<th>Entry</th>
+<th>SL</th>
+<th>TP</th>
+</tr>
+</thead>
+<tbody id="journal"></tbody>
+</table>
+</div>
+
+<p class="muted">
+Signal snapshots only. No real orders or simulated fills.
+</p>
+</div>
+
+<div class="panel">
+<h2>Forex & Metals Charts</h2>
+<div class="toolbar">
+<a href="https://www.tradingview.com/chart/?symbol=OANDA%3AXAUUSD" target="_blank" rel="noopener">GOLD</a>
+<a href="https://www.tradingview.com/chart/?symbol=FX%3AEURUSD" target="_blank" rel="noopener">EURUSD</a>
+<a href="https://www.tradingview.com/chart/?symbol=FX%3AGBPUSD" target="_blank" rel="noopener">GBPUSD</a>
+<a href="https://www.tradingview.com/chart/?symbol=FX%3AUSDJPY" target="_blank" rel="noopener">USDJPY</a>
+<a href="https://www.tradingview.com/chart/?symbol=TVC%3ADXY" target="_blank" rel="noopener">DXY</a>
+</div>
+<p class="muted">Chart links only. Separate Forex OHLC API required.</p>
+</div>
+
+<div class="panel">
+<h2>Macro News</h2>
+<a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener">
+Forex Factory Economic Calendar ↗
+</a>
+</div>
+
+<div class="panel">
+<h2>API Connection Diagnostics</h2>
+<div id="err">Starting connection...</div>
+</div>
+
+</main>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+window.addEventListener("error", e => {
+  $("err").textContent = "Script error: " + e.message;
+});
+
+const frames = {
+  "1d": 86400,
+  "4h": 14400,
+  "1h": 3600,
+  "15m": 900,
+  "5m": 300
+};
+
+const symbols = {
+  binance: ["BTCUSDT","ETHUSDT","SOLUSDT","XRPUSDT"],
+  delta: ["BTCUSD","ETHUSD","SOLUSD","XRPUSD"]
+};
+
+let state = {};
+let quote = null;
+let lastQuote = 0;
+let generation = 0;
+let ws = null;
+let reconnect = null;
+let setup = null;
+let running = false;
+let quoteBusy = false;
+let journal = [];
+
+try {
+  journal = JSON.parse(
+    localStorage.getItem("prox18journal") || "[]"
+  );
+  if (!Array.isArray(journal)) journal = [];
+} catch {}
+
+const venue = () => $("venue").value;
+const symbol = () => $("asset").value;
+
+const fmt = x => Number.isFinite(x)
+  ? x.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: x >= 100 ? 2 : 6
+    })
+  : "—";
+
+const ist = t => new Date(t).toLocaleString("en-IN", {
+  timeZone: "Asia/Kolkata"
+});
+
+// PUBLIC MARKET DATA API
+
+async function get(path, params, v) {
+
+  const base = v === "binance"
+    ? "https://data-api.binance.vision"
+    : "https://api.india.delta.exchange";
+
+  const url = base + path + "?" +
+    new URLSearchParams(params);
+
+  const controller = new AbortController();
+
+  const timer = setTimeout(
+    () => controller.abort(), 12000
+  );
+
+  try {
+    const response = await fetch(url, {
+      cache: "no-store",
+      signal: controller.signal
+    });
+
+    if (!response.ok) {
+      throw Error(v + " HTTP " + response.status);
+    }
+
+    const data = await response.json();
+
+    if (data.success === false || data.code < 0) {
+      throw Error(v + " API rejected request");
+    }
+
+    return data;
+
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// HISTORICAL OHLC CANDLES
+
+async function candles(v, s, tf) {
+
+  const now = Math.floor(Date.now() / 1000);
+  const sec = frames[tf];
+  let raw;
+
+  if (v === "binance") {
+
+    const d = await get("/api/v3/klines", {
+      symbol: s,
+      interval: tf,
+      limit: 250
+    }, v);
+
+    raw = d.map(a => ({
+      t: a[0] / 1000,
+      o: +a[1],
+      h: +a[2],
+      l: +a[3],
+      c: +a[4],
+      v: +a[5]
+    }));
+
+  } else {
+
+    const d = await get("/v2/history/candles", {
+      symbol: s,
+      resolution: tf,
+      start: now - sec * 250,
+      end: now
+    }, v);
+
+    raw = d.result.map(a => ({
+      t: +a.time,
+      o: +a.open,
+      h: +a.high,
+      l: +a.low,
+      c: +a.close,
+      v: +a.volume
+    }));
+  }
+
+  const valid = raw.filter(a =>
+    a.t + sec <= now &&
+    [a.t,a.o,a.h,a.l,a.c,a.v].every(Number.isFinite) &&
+    a.c > 0 &&
+    a.l > 0 &&
+    a.h >= Math.max(a.o,a.c,a.l) &&
+    a.l <= Math.min(a.o,a.c)
+  );
+
+  return [...new Map(
+    valid.map(a => [a.t,a])
+  ).values()].sort((a,b) => a.t-b.t);
+}
+
+// EMA ENGINE
+
+function ema(a,n) {
+  let x = a[0];
+  const k = 2/(n+1);
+  return a.map((v,i) =>
+    i === 0 ? x : x = v*k+x*(1-k)
+  );
+}
+
+// RSI ENGINE
+
+function rsi(a) {
+
+  let gain = 0, loss = 0;
+
+  for (let i=1; i<=14; i++) {
+    const d = a[i]-a[i-1];
+    gain += Math.max(d,0)/14;
+    loss += Math.max(-d,0)/14;
+  }
+
+  for (let i=15; i<a.length; i++) {
+    const d = a[i]-a[i-1];
+    gain = (gain*13+Math.max(d,0))/14;
+    loss = (loss*13+Math.max(-d,0))/14;
+  }
+
+  return loss === 0
+    ? (gain === 0 ? 50 : 100)
+    : 100-100/(1+gain/loss);
+}
+
+// MARKET STRUCTURE
+
+function analyse(a) {
+
+  if (a.length < 60) return null;
+
+  const cs = a.map(x => x.c);
+  const e20 = ema(cs,20).at(-1);
+  const e50 = ema(cs,50).at(-1);
+  const z = a.at(-1);
+  const prev = a.slice(-21,-1);
+
+  const hi = Math.max(...prev.map(x=>x.h));
+  const lo = Math.min(...prev.map(x=>x.l));
+
+  const trend =
+    z.c > e20 && e20 > e50 ? "UP" :
+    z.c < e20 && e20 < e50 ? "DOWN" :
+    "MIXED";
+
+  const structure =
+    z.c > hi ? "Break ↑" :
+    z.c < lo ? "Break ↓" :
+    z.l < lo && z.c > lo ? "Low Sweep" :
+    z.h > hi && z.c < hi ? "High Sweep" :
+    "Inside Range";
+
+  const tr = a.slice(-15).map((x,i,ar) =>
+    i ? Math.max(
+      x.h-x.l,
+      Math.abs(x.h-ar[i-1].c),
+      Math.abs(x.l-ar[i-1].c)
+    ) : x.h-x.l
+  );
+
+  const atr = tr.slice(1)
+    .reduce((x,y)=>x+y,0)/14;
+
+  return {trend,structure,rsi:rsi(cs),atr};
+}
+
+// BREAKOUT + RETEST FILTER
+
+function detect(a,dir) {
+
+  if (a.length < 60) return null;
+
+  const n = a.length-1;
+  const z = a[n];
+
+  for(let i=n-1; i>=n-5; i--) {
+
+    const hist = a.slice(i-20,i);
+
+    const level = dir === "UP"
+      ? Math.max(...hist.map(x=>x.h))
+      : Math.min(...hist.map(x=>x.l));
+
+    const b = a[i];
+
+    if (dir === "UP"
+      ? b.c <= level
+      : b.c >= level) continue;
+
+    const after = a.slice(i+1);
+
+    if (dir === "UP"
+      ? after.some(x=>x.c<level)
+      : after.some(x=>x.c>level)) continue;
+
+    const tol = analyse(a).atr*.25;
+
+    const confirmed = dir === "UP"
+      ? z.l<=level+tol && z.c>level && z.c>z.o
+      : z.h>=level-tol && z.c<level && z.c<z.o;
+
+    if (confirmed) {
+
+      const sl = dir === "UP"
+        ? Math.min(...after.map(x=>x.l))-tol
+        : Math.max(...after.map(x=>x.h))+tol;
+
+      return {level,sl};
+    }
+  }
+
+  return null;
+}
+
+// DATA FRESHNESS PROTECTION
+
+function fresh(tf) {
+
+  const a = state[tf]?.data;
+
+  return a?.length >= 60 &&
+    state[tf]?.ok &&
+    Date.now()/1000 -
+    (a.at(-1).t+frames[tf]) < frames[tf]+90;
+}
+
+// ANALYSIS DASHBOARD
+
+function render() {
+
+  const valid = quote !== null &&
+    Date.now()-lastQuote < 20000;
+
+  const all = Object.keys(frames).every(fresh);
+
+  $("status").textContent =
+    valid && all ? "● FEEDS CONNECTED" :
+    valid ? "CANDLES WAIT / STALE" :
+    "QUOTE OFFLINE / CONNECTING";
+
+  $("status").className =
+    valid && all ? "up" : "wait";
+
+  $("price").textContent = valid ? fmt(quote) : "—";
+
+  $("source").textContent =
+    venue() === "binance" ? "Binance" : "Delta India";
+
+  $("stamp").textContent =
+    lastQuote ? ist(lastQuote) : "—";
+
+  $("alignment").replaceChildren();
+
+  const m = {};
+
+  for (const tf of Object.keys(frames)) {
+
+    m[tf] = fresh(tf)
+      ? analyse(state[tf].data) : null;
+
+    const tr = document.createElement("tr");
+
+    const values = [
+      tf,
+      m[tf]?.trend || "NO DATA",
+      m[tf]?.structure || "—",
+      m[tf] ? m[tf].rsi.toFixed(1) : "—"
+    ];
+
+    for (const value of values) {
+      const td = document.createElement("td");
+      td.textContent = value;
+      td.className = value === "UP" ? "up" :
+        value === "DOWN" ? "down" : "";
+      tr.append(td);
+    }
+
+    $("alignment").append(tr);
+  }
+
+  const dir = m["4h"]?.trend;
+
+  $("bias").textContent =
+    dir && dir === m["1h"]?.trend
+      ? dir : "MIXED / WAIT";
+
+  setup = null;
+
+  let reason = "WAIT — Missing or stale market data.";
+
+  if (valid && all) {
+
+    reason = "WAIT — Trend or retest not aligned.";
+
+    const aligned =
+      dir &&
+      dir !== "MIXED" &&
+      dir === m["1h"].trend &&
+      dir === m["15m"].trend &&
+      (
+        (dir === "UP" && m["5m"].rsi > 50) ||
+        (dir === "DOWN" && m["5m"].rsi < 50)
+      );
+
+    if (aligned) {
+
+      const d = detect(state["5m"].data,dir);
+
+      if (d) {
+
+        const risk = dir === "UP"
+          ? quote-d.sl : d.sl-quote;
+
+        const atr = m["5m"].atr;
+
+        if (
+          risk > 0 &&
+          risk <= 3*atr &&
+          risk >= .25*atr &&
+          Math.abs(quote-d.level) <= atr
+        ) {
+
+          setup = {
+            side: dir === "UP" ? "BUY" : "SELL",
+            entry: quote,
+            sl: d.sl,
+            tp: quote+(dir==="UP"?2:-2)*risk,
+            bar: state["5m"].data.at(-1).t
+          };
+
+          reason =
+            "CONFIRMED RULE-BASED CANDIDATE\n\n"+
+            "Asset: "+symbol()+"\n"+
+            "Direction: "+setup.side+"\n"+
+            "Entry: "+fmt(setup.entry)+"\n"+
+            "Stop Loss: "+fmt(setup.sl)+"\n"+
+            "Target: "+fmt(setup.tp)+"\n"+
+            "Risk Reward: 1:2 before fees\n"+
+            "4H / 1H / 15M Trend Aligned\n"+
+            "5M Breakout + Retest Confirmed\n"+
+            "Check economic news manually.";
+
+        } else {
+
+          reason = "WAIT — Entry too far or invalid stop.";
+
+        }
+      }
+    }
+  }
+
+  $("signal").textContent = setup?.side || "WAIT";
+
+  $("signal").className =
+    setup?.side === "BUY" ? "up" :
+    setup?.side === "SELL" ? "down" :
+    "wait";
+
+  $("reason").textContent = reason;
+  $("save").disabled = !setup;
+
+  draw();
+}
+
+// CANDLESTICK CHART
+
+function draw() {
+
+  const canvas = $("chart");
+  const r = canvas.getBoundingClientRect();
+
+  const w = r.width, h = r.height;
+
+  if (!w || !h) return;
+
+  const dpr = devicePixelRatio || 1;
+
+  canvas.width = w*dpr;
+  canvas.height = h*dpr;
+
+  const c = canvas.getContext("2d");
+  c.scale(dpr,dpr);
+
+  const tf = $("tf").value;
+  let a = state[tf]?.data || [];
+
+  $("chartTitle").textContent =
+    symbol()+" | "+tf+" | Closed candles";
+
+  if (!a.length) {
+    c.fillStyle = "#9ca3af";
+    c.fillText("Waiting for candle data...",15,30);
+    return;
+  }
+
+  const es = ema(a.map(x=>x.c),20).slice(-75);
+  a = a.slice(-75);
+
+  let max = Math.max(...a.map(x=>x.h),...es);
+  let min = Math.min(...a.map(x=>x.l),...es);
+
+  const pad = (max-min || max*.01)*.07;
+
+  max += pad;
+  min -= pad;
+
+  const width = w-68;
+  const step = (width-12)/a.length;
+  const y = p => 12+(max-p)/(max-min)*(h-35);
+
+  c.font = "10px system-ui";
+
+  for(let i=0; i<=4; i++) {
+
+    const p = min+(max-min)*i/4;
+
+    c.strokeStyle = "#303541";
+    c.beginPath();
+    c.moveTo(0,y(p));
+    c.lineTo(width,y(p));
+    c.stroke();
+
+    c.fillStyle = "#9ca3af";
+    c.fillText(fmt(p),width+3,y(p)+3);
+  }
+
+  a.forEach((b,i)=>{
+
+    const x = 6+step*(i+.5);
+
+    c.strokeStyle = c.fillStyle =
+      b.c>=b.o ? "#0ecb81" : "#f6465d";
+
+    c.beginPath();
+    c.moveTo(x,y(b.h));
+    c.lineTo(x,y(b.l));
+    c.stroke();
+
+    c.fillRect(
+      x-step*.3,
+      Math.min(y(b.o),y(b.c)),
+      Math.max(1,step*.6),
+      Math.max(1,Math.abs(y(b.o)-y(b.c)))
+    );
+  });
+
+  c.strokeStyle = "#f3ba2f";
+  c.beginPath();
+
+  es.forEach((p,i)=>{
+    const x = 6+step*(i+.5);
+    if(i) c.lineTo(x,y(p));
+    else c.moveTo(x,y(p));
+  });
+
+  c.stroke();
+}
+
+// AUTO CANDLE REFRESH
+
+async function updateCandles(g,force=false) {
+
+  if (running && !force) return;
+
+  running = true;
+
+  const v = venue();
+  const s = symbol();
+  const now = Date.now()/1000;
+  const errors = [];
+
+  await Promise.all(
+    Object.keys(frames).map(async tf=>{
+
+      const old = state[tf];
+
+      if (
+        !force &&
+        old?.ok &&
+        old.bucket === Math.floor(now/frames[tf])
+      ) return;
+
+      try {
+
+        const data = await candles(v,s,tf);
+
+        if(g!==generation) return;
+
+        if(data.length<60)
+          throw Error("Insufficient candle history");
+
+        state[tf] = {
+          data,
+          ok:true,
+          bucket:Math.floor(now/frames[tf])
+        };
+
+      } catch(e) {
+
+        if(g===generation) {
+
+          state[tf] = {...state[tf],ok:false};
+
+          errors.push(tf+": "+e.message);
+        }
+      }
+    })
+  );
+
+  if(g!==generation) return;
+
+  running = false;
+
+  $("err").textContent = errors.length
+    ? errors.join("\n")+
+      "\nBrowser or API access may be blocked."
+    : "Candle API connected. Monitoring quotes.";
+
+  render();
+}
+
+// REST PRICE FEED
+
+async function poll(g) {
+
+  if(quoteBusy || g!==generation) return;
+
+  quoteBusy = true;
+
+  const v = venue();
+  const s = symbol();
+
+  try {
+
+    if(
+      v==="binance" &&
+      ws?.readyState===1 &&
+      Date.now()-lastQuote<10000
+    ) return;
+
+    const d = await get(
+      v==="binance"
+        ? "/api/v3/ticker/price"
+        : "/v2/tickers/"+s,
+      v==="binance" ? {symbol:s} : {},
+      v
+    );
+
+    const p = +(v==="binance"
+      ? d.price : d.result?.close);
+
+    if(g===generation && p>0 && Number.isFinite(p)) {
+
+      quote = p;
+      lastQuote = Date.now();
+      render();
+    }
+
+  } catch(e) {
+
+    if(g===generation) {
+
+      $("err").textContent =
+        "Quote API error: "+e.message;
+
+      render();
+    }
+
+  } finally {
+
+    if(g===generation) quoteBusy=false;
+  }
+}
+
+// BINANCE LIVE WEBSOCKET
+
+function socket(g) {
+
+  if(g!==generation || venue()!=="binance")
+    return;
+
+  try {
+
+    ws = new WebSocket(
+      "wss://data-stream.binance.vision/ws/"+
+      symbol().toLowerCase()+"@trade"
+    );
+
+    const own = ws;
+
+    own.onmessage = e=>{
+
+      if(g!==generation || own!==ws) return;
+
+      try {
+
+        const d = JSON.parse(e.data);
+        const p = +d.p;
+
+        if(p>0 && Number.isFinite(p)) {
+          quote=p;
+          lastQuote=Date.now();
+        }
+
+      } catch {}
+    };
+
+    own.onclose = ()=>{
+
+      if(g===generation && own===ws) {
+
+        reconnect = setTimeout(
+          ()=>socket(g),5000
+        );
+      }
+    };
+
+    own.onerror = ()=>own.close();
+
+  } catch {}
+}
+
+// MARKET SWITCHING
+
+function start() {
+
+  generation++;
+
+  const g = generation;
+
+  clearTimeout(reconnect);
+
+  if(ws) {
+    ws.onclose=null;
+    ws.close();
+    ws=null;
+  }
+
+  state={};
+  quote=null;
+  lastQuote=0;
+  running=false;
+  quoteBusy=false;
+
+  $("err").textContent="Connecting to public API...";
+
+  $("tv").href =
+    "https://www.tradingview.com/chart/?symbol="+
+    encodeURIComponent("BINANCE:"+symbol());
+
+  $("tv").hidden = venue()==="delta";
+
+  render();
+  updateCandles(g,true);
+  poll(g);
+  socket(g);
+}
+
+function assets() {
+
+  $("asset").replaceChildren(
+    ...symbols[venue()].map(s=>new Option(s,s))
+  );
+
+  start();
+}
+
+// PAPER JOURNAL
+
+function showJournal() {
+
+  $("journal").replaceChildren();
+
+  for(const a of journal.slice(-30).reverse()) {
+
+    const tr = document.createElement("tr");
+
+    for(const x of [
+      ist(a.time),
+      a.venue+" "+a.symbol,
+      a.side,
+      fmt(a.entry),
+      fmt(a.sl),
+      fmt(a.tp)
+    ]) {
+
+      const td=document.createElement("td");
+      td.textContent=x;
+      tr.append(td);
+    }
+
+    $("journal").append(tr);
+  }
+}
+
+$("save").onclick=()=>{
+
+  if(!setup || Date.now()-lastQuote>=20000)
+    return;
+
+  if(journal.some(a=>
+    a.bar===setup.bar &&
+    a.symbol===symbol() &&
+    a.venue===venue() &&
+    a.side===setup.side
+  )) return;
+
+  journal.push({
+    ...setup,
+    time:Date.now(),
+    venue:venue(),
+    symbol:symbol()
+  });
+
+  try {
+
+    localStorage.setItem(
+      "prox18journal",
+      JSON.stringify(journal)
+    );
+
+  } catch {
+
+    $("err").textContent =
+      "Local storage unavailable. Export CSV.";
+  }
+
+  showJournal();
+};
+
+$("csv").onclick=()=>{
+
+  const csv =
+    "time,venue,symbol,side,entry,sl,tp\n"+
+    journal.map(a=>[
+      new Date(a.time).toISOString(),
+      a.venue,
+      a.symbol,
+      a.side,
+      a.entry,
+      a.sl,
+      a.tp
+    ].join(",")).join("\n");
+
+  const url=URL.createObjectURL(
+    new Blob([csv],{type:"text/csv"})
+  );
+
+  const a=document.createElement("a");
+
+  a.href=url;
+  a.download="prox18-paper-journal.csv";
+  a.click();
+
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+
+// START ENGINE
+
+$("venue").onchange=assets;
+$("asset").onchange=start;
+$("tf").onchange=draw;
+$("refresh").onclick=start;
+
+window.addEventListener("resize",draw);
+
+showJournal();
+assets();
+
+$("bootHint").hidden=true;
+
+setInterval(()=>poll(generation),5000);
+setInterval(()=>updateCandles(generation),30000);
+setInterval(render,1000);
+
+</script>
+</body>
+</html>
